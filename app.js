@@ -1111,7 +1111,7 @@ function msLabelEn(el, selected, total) {
   const nombre = msNombreCampo(el);
   if (!nombre) return msLabel(selected, total);
   if (!selected || selected.length === 0) return nombre;
-  if (selected.length === 1) return selected[0];
+  if (selected.length === 1) return selected[0] + ((el._msDescs && el._msDescs[selected[0]]) ? ' — ' + el._msDescs[selected[0]] : '');
   return nombre + ': ' + selected.length;
 }
 function msLabel(selected, total) {
@@ -1125,8 +1125,9 @@ function getCheckedValues(el) {
   return Array.from(el.querySelectorAll('input[type=checkbox]:checked')).map(cb => cb.value);
 }
 
-function renderMultiselect(el, options, selected, onChange) {
+function renderMultiselect(el, options, selected, onChange, descs) {
   const sel = new Set(selected || []);
+  el._msDescs = descs || null; // opcional: { valor: 'nombre' } para mostrar el nombre junto al código
   el._msTotalOptions = options.length; // se actualiza en cada render, para que los listeners (registrados una sola vez) sepan el total vigente
   el.innerHTML =
     '<button type="button" class="ms-toggle"><span class="ms-toggle-label">' + escapeHtml(msLabelEn(el, selected, options.length)) + '</span><span class="ms-caret">▾</span></button>' +
@@ -1138,7 +1139,7 @@ function renderMultiselect(el, options, selected, onChange) {
       '</div>' +
       '<div class="ms-options">' +
       (options.length
-        ? options.map(o => '<label class="ms-option"><input type="checkbox" value="' + escapeHtml(o) + '" ' + (sel.has(o) ? 'checked' : '') + '/><span>' + escapeHtml(o) + '</span></label>').join('')
+        ? options.map(o => '<label class="ms-option"><input type="checkbox" value="' + escapeHtml(o) + '" ' + (sel.has(o) ? 'checked' : '') + '/><span>' + escapeHtml(o) + (descs && descs[o] ? ' <small class="ms-desc">— ' + escapeHtml(descs[o]) + '</small>' : '') + '</span></label>').join('')
         : '<div class="ms-empty">Sin opciones</div>') +
       '</div>' +
     '</div>';
@@ -6428,16 +6429,32 @@ function pacSortValue(l, key) {
 }
 function pacLineasFiltradas() {
   const f = pacFiltros;
-  const txt = pacNormTexto(f.texto).trim();
+  const terminos = pacNormTexto(f.texto).split(/\s+/).filter(Boolean); // todas las palabras deben aparecer
   return pacCache.lineas.filter(l => {
     if (f.area.length && !f.area.includes(l.area)) return false;
     if (f.pospre.length && !f.pospre.includes(l._pospreCod)) return false;
     if (f.estado.length && !f.estado.includes(l._seg)) return false;
     if (f.revisar && !l._revisar) return false;
     if (f.soloSel && !pacSel.has(l._id)) return false;
-    if (txt && !pacNormTexto(l.matricula + ' ' + l.descripcion + ' ' + l.nota + ' ' + l.pospreDesc).includes(txt)) return false;
+    if (terminos.length) {
+      const pajar = pacNormTexto([l.matricula, l.descripcion, l.nota, l.pospre, l.pospreDesc, l.area, l.sectores, l.tipo, l._tram.map(t => t.expediente).join(' ')].join(' '));
+      if (!terminos.every(t => pajar.includes(t))) return false;
+    }
     return true;
   });
+}
+function pacNombresPospre() {
+  const m = {};
+  pacCache.lineas.forEach(l => { if (l.pospreDesc && !m[l._pospreCod]) m[l._pospreCod] = l.pospreDesc; });
+  return m;
+}
+// Debajo de los filtros: el nombre de cada Pospre elegido, para no perder la referencia del código
+function pacMostrarNombresPospre() {
+  const box = document.getElementById('pacPospreNombres');
+  if (!box) return;
+  const n = pacNombresPospre();
+  box.hidden = !pacFiltros.pospre.length;
+  box.innerHTML = pacFiltros.pospre.map(c => '<span class="pac-pospre-chip"><b>' + escapeHtml(c) + '</b>' + (n[c] ? ' — ' + escapeHtml(n[c]) : '') + '</span>').join('');
 }
 function pacPoblarFiltros() {
   const uniq = (fn) => Array.from(new Set(pacCache.lineas.map(fn).filter(Boolean))).sort();
@@ -6445,8 +6462,10 @@ function pacPoblarFiltros() {
   defs.forEach(([k, opts]) => {
     const el = document.querySelector('#pacFiltersBar [data-pfilter="' + k + '"]');
     pacFiltros[k] = pacFiltros[k].filter(v => opts.includes(v));
-    renderMultiselect(el, opts, pacFiltros[k], (vals) => { pacFiltros[k] = vals; pacLimite = PAC_PAGE_SIZE; renderPacLineas(); });
+    const descs = k === 'pospre' ? pacNombresPospre() : null;
+    renderMultiselect(el, opts, pacFiltros[k], (vals) => { pacFiltros[k] = vals; pacLimite = PAC_PAGE_SIZE; pacMostrarNombresPospre(); renderPacLineas(); }, descs);
   });
+  pacMostrarNombresPospre();
   document.getElementById('pacFiltroRevisar').checked = pacFiltros.revisar;
   document.getElementById('pacFiltroSel').checked = pacFiltros.soloSel;
 }

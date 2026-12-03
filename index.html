@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="style.css?v=20261127c" />
+<link rel="stylesheet" href="style.css?v=20261203a" />
 </head>
 <body>
 
@@ -1225,11 +1225,12 @@
               <div class="filter-field"><label>Área (PAC)</label><div class="multiselect" data-pfilter="area"></div></div>
               <div class="filter-field"><label>Pospre</label><div class="multiselect" data-pfilter="pospre"></div></div>
               <div class="filter-field"><label>Estado</label><div class="multiselect" data-pfilter="estado"></div></div>
-              <div class="filter-field"><label>Buscar (matrícula / descripción / nota)</label><input type="text" id="pacFiltroTexto" placeholder="Buscar..." /></div>
+              <div class="filter-field pac-buscar-field"><label>🔍 Buscar por palabra</label><input type="text" id="pacFiltroTexto" placeholder="Ej.: aceite, interruptor 13,2, expediente, matrícula…" title="Busca en matrícula, descripción, Pospre (código y nombre), área, sectores, observaciones y expediente. Varias palabras: deben estar todas." /></div>
               <div class="filter-field pac-check-field"><label><input type="checkbox" id="pacFiltroRevisar" /> Solo "revisar" ⚠</label></div>
               <div class="filter-field pac-check-field"><label><input type="checkbox" id="pacFiltroSel" /> Solo seleccionadas</label></div>
               <button id="pacClearFilters" class="btn btn-ghost">Limpiar filtros</button>
             </div>
+            <div id="pacPospreNombres" class="pac-pospre-nombres" hidden></div>
             <div class="form-actions pac-acciones" style="justify-content:flex-start; gap:10px; flex-wrap:wrap;">
               <button type="button" class="btn btn-primary" id="pacBtnTramitar">Asignar a expediente nuevo</button>
               <button type="button" class="btn btn-secondary" id="pacBtnAsignar">Asignar a expediente existente</button>
@@ -1496,7 +1497,7 @@
   } catch(e) {}
 })();
 </script>
-<script src="config.js?v=20261127c"></script>
-<script src="app.js?v=20261127c"></script>
+<script src="config.js?v=20261203a"></script>
+<script src="app.js?v=20261203a"></script>
 </body>
 </html>
